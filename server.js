@@ -176,10 +176,12 @@ app.post('/api/roblox-presence', robloxLimiter, async (req, res) => {
 });
 
 app.get(['/', '/index.html'], (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
 app.get(['/panel/admin', '/panel/admin/', '/panel/admin/index.html'], (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   res.sendFile(path.join(__dirname, 'panel', 'admin', 'index.html'));
 });
 
