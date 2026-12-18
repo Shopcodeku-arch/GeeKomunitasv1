@@ -3,6 +3,7 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getRobloxPresence, getRobloxProfile, searchRobloxUsers, syncRobloxUsers } from './lib/roblox.js';
+import { getTrafficSummary, recordVisit, resetTrafficStats, verifyFirebaseAdmin } from './lib/traffic.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,7 +24,49 @@ const app = express();
 const PORT = 3000;
 const HOST = '0.0.0.0';
 
+app.set('trust proxy', true);
 app.use(express.json({ limit: '128kb' }));
+
+app.post('/api/visit', async (req, res) => {
+  try {
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const result = await recordVisit(req, {
+      visitorId: body.visitorId,
+      timezone: body.timezone,
+      path: body.path
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json(result);
+  } catch (_) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ ok: false });
+  }
+});
+
+app.get('/api/traffic', async (req, res) => {
+  const auth = await verifyFirebaseAdmin(req.headers.authorization);
+  if (!auth.ok) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(401).json({ success: false, error: auth.error || 'Unauthorized' });
+  }
+  const summary = getTrafficSummary({
+    date: req.query.date,
+    days: req.query.days
+  });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json(summary);
+});
+
+app.post('/api/traffic/reset', async (req, res) => {
+  const auth = await verifyFirebaseAdmin(req.headers.authorization);
+  if (!auth.ok) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(401).json({ success: false, error: auth.error || 'Unauthorized' });
+  }
+  const result = await resetTrafficStats();
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(200).json(result);
+});
 
 app.get('/api/roblox-search', async (req, res) => {
   const result = await searchRobloxUsers(req.query.username);
