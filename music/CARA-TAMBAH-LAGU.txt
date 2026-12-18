@@ -1,0 +1,27 @@
+CARA MENAMBAH LAGU SENDIRI
+==========================
+
+1. Taruh file lagu (MP3) di folder "music" ini.
+   Contoh: music/lagu-santai.mp3
+
+2. Buka file "playlist.json" di folder yang sama, lalu tulis daftar lagunya:
+
+{
+  "lagu": [
+    { "file": "lagu-santai.mp3", "judul": "Lagu Santai", "artis": "Nama Penyanyi" },
+    { "file": "lagu-kedua.mp3",  "judul": "Lagu Kedua",  "artis": "Nama Penyanyi" }
+  ]
+}
+
+   - "file"  : nama file persis sama (huruf besar/kecil juga).
+   - "judul" : nama lagu yang tampil di website.
+   - "artis" : boleh dikosongkan.
+   - Tiap lagu dipisah koma, lagu terakhir TANPA koma di belakangnya.
+
+3. Lagu diputar berurutan sesuai daftar, yang paling atas diputar pertama.
+   Setelah lagu terakhir selesai, kembali ke lagu pertama.
+
+4. Upload ulang seluruh folder ke hosting (Netlify / GitHub Pages).
+
+Catatan: pakai lagu yang kamu punya izinnya. Ukuran MP3 yang kecil (128 kbps)
+bikin website lebih cepat dibuka.

@@ -1,0 +1,96 @@
+CARA MENGHUBUNGKAN GALERI KE FIREBASE (GRATIS)
+==============================================
+Foto disimpan di Firestore (bukan Storage), jadi cukup paket gratis "Spark".
+Foto otomatis dikecilkan sebelum di-upload (maks ±900 KB per foto).
+
+1) BUAT PROJECT
+   - Buka https://console.firebase.google.com -> "Add project" -> beri nama (mis. captain-gee).
+   - Google Analytics boleh dimatikan.
+
+>>> STATUS: config project "geee-55292" SUDAH dipasang di index.html.
+>>> Tinggal langkah 3, 4, dan 5 di bawah (dikerjakan di Firebase Console).
+
+2) DAFTARKAN WEB APP (sudah selesai)
+   - Di halaman project, klik ikon </> (Web) -> beri nama -> "Register app".
+   - Akan muncul "firebaseConfig". Salin nilainya ke index.html, cari bagian:
+
+       const FIREBASE_CONFIG = {
+         apiKey: "",
+         authDomain: "",
+         projectId: "",
+         appId: ""
+       };
+
+     Isi apiKey, authDomain, projectId, appId sesuai yang muncul di Firebase.
+     (apiKey Firebase memang boleh terlihat publik — keamanannya diatur oleh Rules di langkah 5.)
+
+3) NYALAKAN LOGIN EMAIL/PASSWORD
+   - Menu Build > Authentication > Get started > Sign-in method > Email/Password > Enable.
+
+4) BUAT AKUN ADMIN
+   - Authentication > Users > Add user.
+   - Email   : admin@captaingee.app     (bagian sebelum @ = USERNAME admin kamu)
+   - Password: buat password yang kuat (minimal 6 karakter).
+   - Di website, login cukup ketik username "admin" + password tadi.
+   - Kalau mau username lain, ganti bagian sebelum @. Kalau mau domain lain,
+     ubah juga ADMIN_DOMAIN di index.html.
+   - JANGAN tulis password di index.html.
+
+5) BUAT DATABASE + ATURAN KEAMANAN
+   - Build > Firestore Database > Create database > pilih lokasi asia-southeast2 (Jakarta) > Production mode.
+   - Tab "Rules", ganti semuanya dengan ini lalu klik Publish
+     (ganti email kalau kamu pakai email admin lain):
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /galeri/{id} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.token.email == "admin@captaingee.app";
+    }
+    match /secreto/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['nama','anon','pesan','stickerId','stickerUrl','urut','dibuat'])
+                    && request.resource.data.nama is string
+                    && request.resource.data.nama.size() >= 1
+                    && request.resource.data.nama.size() <= 40
+                    && request.resource.data.anon is bool
+                    && request.resource.data.pesan is string
+                    && request.resource.data.pesan.size() >= 1
+                    && request.resource.data.pesan.size() <= 400
+                    && request.resource.data.stickerId is string
+                    && request.resource.data.stickerId.size() <= 80
+                    && request.resource.data.stickerUrl is string
+                    && request.resource.data.stickerUrl.size() <= 280000
+                    && request.resource.data.urut is number
+                    && !(request.resource.data.pesan.matches('(?s).*(https?://|www\\.).*'));
+      allow update, delete: if request.auth != null
+                            && request.auth.token.email == "admin@captaingee.app";
+    }
+  }
+}
+
+   Artinya: semua orang bisa melihat galeri & papan pesan Secreto serta mengirim pesan anonim (tanpa link),
+   sedangkan hanya akun admin yang bisa mengunggah/menghapus foto, sticker, atau menghapus komentar.
+
+6) UPLOAD WEBSITE & MASUK ADMIN
+   - Upload folder ke Netlify / GitHub Pages seperti biasa.
+   - Panel admin TIDAK ada tombolnya di website (disembunyikan).
+     Buka langsung alamat:  alamat-website-kamu/panel/admin
+     contoh: captaingee.netlify.app/panel/admin
+   - File panel/admin/index.html di folder ini yang membuat alamat itu bisa dibuka.
+     Jangan dihapus, dan kalau index.html utama diubah, salin juga ke sana.
+   - Login -> pilih foto (bisa banyak) -> isi judul -> "Upload ke galeri".
+   - Di daftar admin kamu bisa ganti judul, naik/turunkan urutan, dan hapus foto.
+   - Foto langsung muncul di galeri semua pengunjung tanpa perlu upload ulang website.
+
+Kalau login gagal: cek langkah 3 & 4. Kalau upload gagal: cek Rules di langkah 5
+(email di Rules harus sama persis dengan email akun admin).
+
+7) GRUP KOLASE (judul di dalam papan)
+   - Saat upload, isi kolom "Grup / judul kolase" (mis. Masa lalu, Masa sekarang, 2025).
+   - Foto dengan grup yang sama dikumpulkan di bawah judul grup itu di papan kolase.
+   - Di daftar admin, tiap foto punya kolom grup sendiri untuk dipindah ke grup lain.
+   - Bagian "Grup kolase" di panel admin untuk mengganti nama grup sekaligus.
+   - Urutan grup mengikuti urutan foto: grup yang fotonya paling atas tampil duluan.

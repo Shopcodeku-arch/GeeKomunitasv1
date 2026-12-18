@@ -1,0 +1,29 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /galeri/{id} {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.token.email == "admin@captaingee.app";
+    }
+    match /secreto/{id} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['nama','anon','pesan','stickerId','stickerUrl','urut','dibuat'])
+                    && request.resource.data.nama is string
+                    && request.resource.data.nama.size() >= 1
+                    && request.resource.data.nama.size() <= 40
+                    && request.resource.data.anon is bool
+                    && request.resource.data.pesan is string
+                    && request.resource.data.pesan.size() >= 1
+                    && request.resource.data.pesan.size() <= 400
+                    && request.resource.data.stickerId is string
+                    && request.resource.data.stickerId.size() <= 80
+                    && request.resource.data.stickerUrl is string
+                    && request.resource.data.stickerUrl.size() <= 280000
+                    && request.resource.data.urut is number
+                    && !(request.resource.data.pesan.matches('(?s).*(https?://|www\\.).*'));
+      allow update, delete: if request.auth != null
+                            && request.auth.token.email == "admin@captaingee.app";
+    }
+  }
+}

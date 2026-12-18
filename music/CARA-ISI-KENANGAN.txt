@@ -1,0 +1,46 @@
+CARA MENGISI MODE "KENANGAN"
+============================
+Mode KENANGAN memutar foto-foto galeri seperti video editan: gerakan kamera,
+lirik besar yang muncul huruf demi huruf (HANYA lirik yang tampil sebagai teks),
+dan grafik suara. Lagu tema sudah dipasang: captain-gee-v25-championship-theme.mp3
+Pengaturannya ada di file music/kenangan.json.
+
+1) LAGU TEMA
+   - Taruh file MP3 lagu tema di folder music, misalnya:
+       music/captain-gee-v25-championship-theme.mp3
+   - Tulis nama filenya di "file":
+       "file": "captain-gee-v25-championship-theme.mp3"
+   - "judul" = nama lagu yang tampil di layar.
+
+2) LIRIK — pilih SALAH SATU cara:
+
+   Cara A (paling gampang, tanpa waktu): tiap baris ganti tiap 4 detik
+   "lirik": [
+     "Baris lirik pertama",
+     "Baris lirik kedua",
+     "Baris lirik ketiga"
+   ]
+
+   Cara B (pas dengan lagu): tulis detik mulainya tiap baris
+   "lirik": [
+     { "t": 0,    "teks": "Baris lirik pertama" },
+     { "t": 4.5,  "teks": "Baris lirik kedua" },
+     { "t": 9.2,  "teks": "Baris lirik ketiga" }
+   ]
+
+   Cara C (pakai format LRC): hapus "lirik", isi "lrc" dengan teks LRC
+   (baris dipisah \n), contoh:
+   "lrc": "[00:00.00]Baris pertama\n[00:04.50]Baris kedua"
+
+3) Contoh file lengkap:
+{
+  "judul": "CAPTAIN-GEE V25 CHAMPIONSHIP THEME",
+  "file": "captain-gee-v25-championship-theme.mp3",
+  "lirik": [
+    { "t": 0, "teks": "Baris lirik pertama" },
+    { "t": 4.5, "teks": "Baris lirik kedua" }
+  ]
+}
+
+Catatan: tanda koma di antara baris, TIDAK ada koma setelah baris terakhir.
+Pengunjung menekan "Putar KENANGAN" untuk memutar lagu tema + editannya.
