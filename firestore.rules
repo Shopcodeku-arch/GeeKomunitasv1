@@ -20,7 +20,13 @@ service cloud.firestore {
                     && request.resource.data.stickerId.size() <= 80
                     && request.resource.data.stickerUrl is string
                     && request.resource.data.stickerUrl.size() <= 280000
+                    && (
+                      request.resource.data.stickerUrl == ""
+                      || request.resource.data.stickerUrl.matches('^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$')
+                      || request.resource.data.stickerUrl.matches('^/assets/aistudio/[a-zA-Z0-9._-]+\\.(png|jpeg|jpg|webp|gif)$')
+                    )
                     && request.resource.data.urut is number
+                    && request.resource.data.dibuat == request.time
                     && !(request.resource.data.pesan.matches('(?s).*(https?://|www\\.).*'));
       allow update, delete: if request.auth != null
                             && request.auth.token.email == "admin@captaingee.app";

@@ -4,7 +4,7 @@ export default async function handler(req, res) {
   const auth = await verifyFirebaseAdmin(req.headers && req.headers.authorization);
   if (!auth.ok) {
     res.setHeader('Cache-Control', 'no-store');
-    return res.status(401).json({ success: false, error: auth.error || 'Unauthorized' });
+    return res.status(auth.status || 401).json({ success: false, error: auth.error || 'Unauthorized' });
   }
   if (req.method === 'POST') {
     const result = await resetTrafficStats();
