@@ -4,6 +4,16 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { getRobloxPresence, getRobloxProfile, searchRobloxUsers, syncRobloxUsers } from './lib/roblox.js';
 import { getTrafficSummary, recordVisit, resetTrafficStats, verifyFirebaseAdmin } from './lib/traffic.js';
+import {
+  clearSiteMetaCache,
+  decodeDataImage,
+  getCustomLink,
+  getSiteMeta,
+  injectSiteMetaHtml,
+  isValidSlugCode,
+  renderLinkRedirectHtml,
+  safeOrigin
+} from './lib/site-meta.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -175,15 +185,81 @@ app.post('/api/roblox-presence', robloxLimiter, async (req, res) => {
   }
 });
 
-app.get(['/', '/index.html'], (_req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  res.sendFile(path.join(__dirname, 'index.html'));
+const SITE_HTML_CACHE = new Map();
+function readHtmlFileCached(filePath) {
+  try {
+    const stat = fs.statSync(filePath);
+    const cached = SITE_HTML_CACHE.get(filePath);
+    if (cached && cached.mtimeMs === stat.mtimeMs) return cached.html;
+    const html = fs.readFileSync(filePath, 'utf8');
+    SITE_HTML_CACHE.set(filePath, { mtimeMs: stat.mtimeMs, html });
+    return html;
+  } catch (_) {
+    return null;
+  }
+}
+
+app.get('/api/favicon', async (_req, res) => {
+  try {
+    const meta = await getSiteMeta();
+    const img = meta && meta.favicon ? decodeDataImage(meta.favicon, 220 * 1024) : null;
+    if (!img) return res.status(404).end();
+    res.setHeader('Content-Type', img.mime);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.status(200).send(img.buffer);
+  } catch (_) {
+    return res.status(404).end();
+  }
 });
 
-app.get(['/panel/admin', '/panel/admin/', '/panel/admin/index.html'], (_req, res) => {
-  res.setHeader('Cache-Control', 'no-store');
-  res.sendFile(path.join(__dirname, 'panel', 'admin', 'index.html'));
+app.get('/api/link-img/:slugCode', async (req, res) => {
+  try {
+    const slugCode = String(req.params.slugCode || '').trim().toLowerCase();
+    if (!isValidSlugCode(slugCode)) return res.status(404).end();
+    const link = await getCustomLink(slugCode);
+    const img = link && link.logo ? decodeDataImage(link.logo, 320 * 1024) : null;
+    if (!img) return res.status(404).end();
+    res.setHeader('Content-Type', img.mime);
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    return res.status(200).send(img.buffer);
+  } catch (_) {
+    return res.status(404).end();
+  }
 });
+
+app.post('/api/site-cache-refresh', async (req, res) => {
+  try {
+    const auth = await verifyFirebaseAdmin(req.headers.authorization);
+    if (!auth.ok) {
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(auth.status || 401).json({ success: false, error: auth.error || 'Unauthorized' });
+    }
+    const slugCode = req.body && typeof req.body.slugCode === 'string' ? req.body.slugCode.trim().toLowerCase() : '';
+    clearSiteMetaCache(slugCode);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(200).json({ ok: true });
+  } catch (_) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(500).json({ ok: false });
+  }
+});
+
+async function sendMetaHtml(req, res, filePath) {
+  res.setHeader('Cache-Control', 'no-store');
+  const rawHtml = readHtmlFileCached(filePath);
+  if (!rawHtml) return res.status(404).end();
+  try {
+    const meta = await getSiteMeta();
+    const out = injectSiteMetaHtml(rawHtml, meta, safeOrigin(req));
+    return res.type('html').status(200).send(out);
+  } catch (_) {
+    return res.type('html').status(200).send(rawHtml);
+  }
+}
+
+app.get(['/', '/index.html'], (req, res) => sendMetaHtml(req, res, path.join(__dirname, 'index.html')));
+
+app.get(['/panel/admin', '/panel/admin/', '/panel/admin/index.html'], (req, res) => sendMetaHtml(req, res, path.join(__dirname, 'panel', 'admin', 'index.html')));
 
 app.use('/assets', express.static(path.join(__dirname, 'public', 'assets'), { dotfiles: 'ignore', index: false }));
 
@@ -196,6 +272,19 @@ app.use('/music', (req, res, next) => {
   }
   next();
 }, express.static(path.join(__dirname, 'music'), { dotfiles: 'ignore', index: false }));
+
+app.get(/^\/([a-z0-9]{2,36}-[a-z0-9]{4,10})$/, async (req, res) => {
+  try {
+    const slugCode = String(req.params[0] || '').toLowerCase();
+    const link = await getCustomLink(slugCode);
+    if (!link) return res.status(404).end();
+    const siteMeta = await getSiteMeta();
+    res.setHeader('Cache-Control', 'no-store');
+    return res.type('html').status(200).send(renderLinkRedirectHtml(link, safeOrigin(req), siteMeta));
+  } catch (_) {
+    return res.status(404).end();
+  }
+});
 
 app.use((_req, res) => {
   res.status(404).end();
